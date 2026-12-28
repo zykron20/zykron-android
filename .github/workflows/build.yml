@@ -12,14 +12,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check Android project files
+      - name: Check project ZIP
         id: check
         run: |
-          if [ -f "gradlew" ]; then
+          if [ -f "zykron-android-project.zip" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            rm -rf build_app
+            mkdir -p build_app
+            unzip -q -o zykron-android-project.zip -d build_app
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Project abhi add nahi hua hai. Jules PR merge hone ke baad APK build hoga."
+            echo "zykron-android-project.zip abhi upload nahi hua hai."
           fi
 
       - name: Setup JDK 17
@@ -29,15 +32,28 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Debug APK
+      - name: Setup Gradle 8.7
+        if: steps.check.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Ensure Android SDK 34
         if: steps.check.outputs.ready == 'true'
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
+
+      - name: Build Debug APK
+        if: steps.check.outputs.ready == 'true'
+        working-directory: build_app
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         if: steps.check.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: zykron-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: build_app/app/build/outputs/apk/debug/app-debug.apk
