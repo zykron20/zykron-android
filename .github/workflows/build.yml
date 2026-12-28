@@ -1,0 +1,43 @@
+name: Build Zykron APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check Android project files
+        id: check
+        run: |
+          if [ -f "gradlew" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Project abhi add nahi hua hai. Jules PR merge hone ke baad APK build hoga."
+          fi
+
+      - name: Setup JDK 17
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build Debug APK
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zykron-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
