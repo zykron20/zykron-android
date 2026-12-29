@@ -15,14 +15,21 @@ jobs:
       - name: Check project ZIP
         id: check
         run: |
-          if [ -f "zykron-android-project.zip" ]; then
+          ZIP_FILE=""
+          if [ -f "zykron-android-project (1).zip" ]; then
+            ZIP_FILE="zykron-android-project (1).zip"
+          elif [ -f "zykron-android-project.zip" ]; then
+            ZIP_FILE="zykron-android-project.zip"
+          fi
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Building from: $ZIP_FILE"
             echo "ready=true" >> "$GITHUB_OUTPUT"
             rm -rf build_app
             mkdir -p build_app
-            unzip -q -o zykron-android-project.zip -d build_app
+            unzip -q -o "$ZIP_FILE" -d build_app
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "zykron-android-project.zip abhi upload nahi hua hai."
+            echo "Project ZIP nahi mila."
           fi
 
       - name: Setup JDK 17
